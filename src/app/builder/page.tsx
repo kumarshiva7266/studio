@@ -169,13 +169,20 @@ export default function ResumeBuilderPage() {
       return;
     }
     toast({ title: 'Preparing Download', description: 'Generating PDF of your resume...' });
-    const canvas = await html2canvas(element, { scale: 3 });
-    const data = canvas.toDataURL('image/png');
+
     const pdf = new jsPDF('p', 'mm', 'a4');
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-    pdf.addImage(data, 'PNG', 0, 0, pdfWidth, pdfHeight);
-    pdf.save('resume.pdf');
+    pdf.html(element, {
+      callback: function(doc) {
+        doc.save('resume.pdf');
+        toast({ title: 'Download Complete', description: 'Your resume has been saved as resume.pdf' });
+      },
+      margin: 0,
+      autoPaging: 'slice',
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+      }
+    });
   };
 
   const renderSectionForm = () => {
@@ -193,25 +200,77 @@ export default function ResumeBuilderPage() {
   const renderResumePreview = () => (
     <Card className="h-full shadow-2xl">
       <ScrollArea className="h-full">
-        <div ref={resumePreviewRef} className="p-8 bg-white text-black">
-          <div className="text-center border-b-2 border-gray-200 pb-4 mb-4">
-            <h1 className="text-4xl font-bold font-headline text-gray-800">{resumeData.personalInfo.name}</h1>
-            <p className="text-gray-600 mt-1"> {resumeData.personalInfo.email} | {resumeData.personalInfo.phone} | {resumeData.personalInfo.linkedin} </p>
+        <div ref={resumePreviewRef} className="p-10 bg-white text-gray-800 font-body print-area" style={{ width: '210mm' }}>
+          <div className="text-center border-b border-gray-300 pb-4 mb-6">
+            <h1 className="text-4xl font-bold font-headline text-gray-900">{resumeData.personalInfo.name}</h1>
+            <p className="text-sm text-gray-600 mt-2">
+              {resumeData.personalInfo.email} &bull; {resumeData.personalInfo.phone} &bull; {resumeData.personalInfo.linkedin}
+            </p>
           </div>
-          <div><h2 className="text-xl font-bold font-headline border-b-2 border-gray-200 mb-2 text-gray-800">Summary</h2><p className="text-sm text-gray-700">{resumeData.summary}</p></div>
-          <div className="mt-6">
-            <h2 className="text-xl font-bold font-headline border-b-2 border-gray-200 mb-2 text-gray-800">Experience</h2>
-            {resumeData.experience.map((exp, i) => <div key={i} className="mb-4"><h3 className="text-lg font-semibold text-gray-800">{exp.title}</h3><p className="text-sm font-medium text-gray-600">{exp.company}</p><p className="text-xs text-gray-500">{exp.startDate} - {exp.endDate}</p><ul className="list-disc pl-5 mt-1 text-sm text-gray-700 space-y-1">{exp.description.split('\n').filter(l => l.trim() !== '').map((line, j) => <li key={j}>{line.replace(/^-/, '').trim()}</li>)}</ul></div>)}
-          </div>
-          <div className="mt-6">
-            <h2 className="text-xl font-bold font-headline border-b-2 border-gray-200 mb-2 text-gray-800">Education</h2>
-            {resumeData.education.map((edu, i) => <div key={i} className="mb-2"><h3 className="text-lg font-semibold text-gray-800">{edu.degree}</h3><p className="text-sm font-medium text-gray-600">{edu.school}</p><p className="text-xs text-gray-500">{edu.graduationDate}</p></div>)}
-          </div>
-          <div className="mt-6">
-            <h2 className="text-xl font-bold font-headline border-b-2 border-gray-200 mb-2 text-gray-800">Certifications</h2>
-            {resumeData.certifications.map((cert, i) => <div key={i} className="mb-2"><h3 className="text-lg font-semibold text-gray-800">{cert.name}</h3><p className="text-sm font-medium text-gray-600">{cert.issuer} - {cert.date}</p></div>)}
-          </div>
-          <div className="mt-6"><h2 className="text-xl font-bold font-headline border-b-2 border-gray-200 mb-2 text-gray-800">Skills</h2><p className="text-sm text-gray-700">{resumeData.skills.join(' · ')}</p></div>
+
+          {resumeData.summary && (
+            <div className="mb-6">
+              <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Summary</h2>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap">{resumeData.summary}</p>
+            </div>
+          )}
+
+          {resumeData.experience.length > 0 && !!resumeData.experience[0].title && (
+            <div className="mb-6">
+              <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Experience</h2>
+              {resumeData.experience.map((exp, i) => (
+                <div key={i} className="mb-4 last:mb-0">
+                  <div className="flex justify-between items-baseline">
+                    <h3 className="text-md font-semibold text-gray-900">{exp.title}</h3>
+                    <p className="text-xs text-gray-600 font-mono">{exp.startDate} - {exp.endDate}</p>
+                  </div>
+                  <p className="text-sm font-medium text-gray-700">{exp.company}</p>
+                  <ul className="list-disc pl-5 mt-2 text-sm text-gray-700 space-y-1">
+                    {exp.description.split('\n').filter(l => l.trim() !== '').map((line, j) => (
+                      <li key={j}>{line.replace(/^-/, '').trim()}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {resumeData.education.length > 0 && !!resumeData.education[0].degree && (
+            <div className="mb-6">
+              <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Education</h2>
+              {resumeData.education.map((edu, i) => (
+                <div key={i} className="mb-3 last:mb-0">
+                  <div className="flex justify-between items-baseline">
+                    <h3 className="text-md font-semibold text-gray-900">{edu.degree}</h3>
+                    <p className="text-xs text-gray-600 font-mono">{edu.graduationDate}</p>
+                  </div>
+                  <p className="text-sm font-medium text-gray-700">{edu.school}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {resumeData.certifications.length > 0 && !!resumeData.certifications[0].name && (
+            <div className="mb-6">
+              <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Certifications</h2>
+              {resumeData.certifications.map((cert, i) => (
+                <div key={i} className="mb-3 last:mb-0">
+                   <div className="flex justify-between items-baseline">
+                    <h3 className="text-md font-semibold text-gray-900">{cert.name}</h3>
+                    <p className="text-xs text-gray-600 font-mono">{cert.date}</p>
+                  </div>
+                  <p className="text-sm font-medium text-gray-700">{cert.issuer}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {resumeData.skills.length > 0 && !!resumeData.skills[0] && (
+            <div className="mb-6">
+              <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Skills</h2>
+              <p className="text-sm text-gray-700">{resumeData.skills.join(' • ')}</p>
+            </div>
+          )}
         </div>
       </ScrollArea>
     </Card>
