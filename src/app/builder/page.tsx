@@ -165,24 +165,43 @@ export default function ResumeBuilderPage() {
   const handleDownloadPdf = async () => {
     const element = resumePreviewRef.current;
     if (!element) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not find resume preview to download.' });
-      return;
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find resume preview to download.' });
+        return;
     }
     toast({ title: 'Preparing Download', description: 'Generating PDF of your resume...' });
 
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    pdf.html(element, {
-      callback: function(doc) {
-        doc.save('resume.pdf');
-        toast({ title: 'Download Complete', description: 'Your resume has been saved as resume.pdf' });
-      },
-      margin: 0,
-      autoPaging: 'slice',
-      html2canvas: {
-        scale: 2,
+    const canvas = await html2canvas(element, {
+        scale: 2, // Higher scale for better quality
         useCORS: true,
-      }
+        height: element.scrollHeight,
+        windowHeight: element.scrollHeight
     });
+    
+    const imgData = canvas.toDataURL('image/png');
+    
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    
+    const ratio = canvasWidth / canvasHeight;
+    
+    let imgWidthInPdf = pdfWidth;
+    let imgHeightInPdf = pdfWidth / ratio;
+    
+    if (imgHeightInPdf > pdfHeight) {
+      imgHeightInPdf = pdfHeight;
+      imgWidthInPdf = pdfHeight * ratio;
+    }
+    
+    const xOffset = (pdfWidth - imgWidthInPdf) / 2;
+
+    pdf.addImage(imgData, 'PNG', xOffset, 0, imgWidthInPdf, imgHeightInPdf);
+    pdf.save('resume.pdf');
+
+    toast({ title: 'Download Complete', description: 'Your resume has been saved as resume.pdf' });
   };
 
   const renderSectionForm = () => {
@@ -200,28 +219,28 @@ export default function ResumeBuilderPage() {
   const renderResumePreview = () => (
     <Card className="h-full shadow-2xl">
       <ScrollArea className="h-full">
-        <div ref={resumePreviewRef} className="p-10 bg-white text-gray-800 font-body print-area" style={{ width: '210mm' }}>
-          <div className="text-center border-b border-gray-300 pb-4 mb-6">
-            <h1 className="text-4xl font-bold font-headline text-gray-900">{resumeData.personalInfo.name}</h1>
+        <div ref={resumePreviewRef} className="p-8 bg-white text-gray-800 font-body print-area" style={{ width: '210mm' }}>
+          <div className="text-center border-b border-gray-300 pb-4 mb-5">
+            <h1 className="text-3xl font-bold font-headline text-gray-900">{resumeData.personalInfo.name}</h1>
             <p className="text-sm text-gray-600 mt-2">
               {resumeData.personalInfo.email} &bull; {resumeData.personalInfo.phone} &bull; {resumeData.personalInfo.linkedin}
             </p>
           </div>
 
           {resumeData.summary && (
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Summary</h2>
               <p className="text-sm text-gray-700 whitespace-pre-wrap">{resumeData.summary}</p>
             </div>
           )}
 
           {resumeData.experience.length > 0 && !!resumeData.experience[0].title && (
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Experience</h2>
               {resumeData.experience.map((exp, i) => (
-                <div key={i} className="mb-4 last:mb-0">
+                <div key={i} className="mb-3 last:mb-0">
                   <div className="flex justify-between items-baseline">
-                    <h3 className="text-md font-semibold text-gray-900">{exp.title}</h3>
+                    <h3 className="text-base font-semibold text-gray-900">{exp.title}</h3>
                     <p className="text-xs text-gray-600 font-mono">{exp.startDate} - {exp.endDate}</p>
                   </div>
                   <p className="text-sm font-medium text-gray-700">{exp.company}</p>
@@ -236,12 +255,12 @@ export default function ResumeBuilderPage() {
           )}
 
           {resumeData.education.length > 0 && !!resumeData.education[0].degree && (
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Education</h2>
               {resumeData.education.map((edu, i) => (
                 <div key={i} className="mb-3 last:mb-0">
                   <div className="flex justify-between items-baseline">
-                    <h3 className="text-md font-semibold text-gray-900">{edu.degree}</h3>
+                    <h3 className="text-base font-semibold text-gray-900">{edu.degree}</h3>
                     <p className="text-xs text-gray-600 font-mono">{edu.graduationDate}</p>
                   </div>
                   <p className="text-sm font-medium text-gray-700">{edu.school}</p>
@@ -251,12 +270,12 @@ export default function ResumeBuilderPage() {
           )}
 
           {resumeData.certifications.length > 0 && !!resumeData.certifications[0].name && (
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Certifications</h2>
               {resumeData.certifications.map((cert, i) => (
                 <div key={i} className="mb-3 last:mb-0">
                    <div className="flex justify-between items-baseline">
-                    <h3 className="text-md font-semibold text-gray-900">{cert.name}</h3>
+                    <h3 className="text-base font-semibold text-gray-900">{cert.name}</h3>
                     <p className="text-xs text-gray-600 font-mono">{cert.date}</p>
                   </div>
                   <p className="text-sm font-medium text-gray-700">{cert.issuer}</p>
@@ -266,7 +285,7 @@ export default function ResumeBuilderPage() {
           )}
 
           {resumeData.skills.length > 0 && !!resumeData.skills[0] && (
-            <div className="mb-6">
+            <div className="mb-5">
               <h2 className="text-lg font-bold font-headline uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">Skills</h2>
               <p className="text-sm text-gray-700">{resumeData.skills.join(' • ')}</p>
             </div>
